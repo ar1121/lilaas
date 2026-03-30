@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام الحجوزات</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      direction: rtl;
+      text-align: center;
+      background: #d8b4f8;
+      color: white;
+      margin: 0;
+      padding: 0 10px;
+    }
+
+    h2 {
+      font-size: 1.8em;
+      margin: 20px 0;
+    }
+
+    input, button {
+      padding: 12px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: none;
+      width: 90%;
+      max-width: 400px;
+      font-size: 1em;
+    }
+
+    button {
+      background: white;
+      color: #6a0dad;
+      cursor: pointer;
+    }
+
+    .day {
+      margin: 15px auto;
+      padding: 10px;
+      width: 90%;
+      max-width: 400px;
+      border-radius: 10px;
+    }
+
+    .full {
+      background: #444 !important;
+      opacity: 0.7;
+    }
+
+    .booking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.2);
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 5px;
+      font-size: 1em;
+    }
+
+    .delete-btn {
+      background: red;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+
+    @media (max-width: 480px) {
+      input, button {
+        font-size: 1em;
+        padding: 12px;
+      }
+      .booking-item {
+        font-size: 0.95em;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>نظام الحجوزات</h2>
+
+  <input type="text" id="name" placeholder="اسم الشخص">
+  <input type="date" id="date">
+  <br>
+  <button onclick="addBooking()">إضافة حجز</button>
+
+  <div id="calendar"></div>
+
+  <script>
+    let bookings = {};
+
+    function loadData() {
+      let data = localStorage.getItem("bookings");
+      if (data) {
+        bookings = JSON.parse(data);
+
+        let now = new Date();
+        for (let date in bookings) {
+          let bookingDate = new Date(date);
+          let diffDays = (now - bookingDate) / (1000 * 60 * 60 * 24);
+          if (diffDays > 30) {
+            delete bookings[date];
+          }
+        }
+        saveData();
+        render();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem("bookings", JSON.stringify(bookings));
+    }
+
+    function randomColor() {
+      let colors = ["#ff9ff3", "#feca57", "#48dbfb", "#1dd1a1", "#c8d6e5"];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function addBooking() {
+      let name = document.getElementById("name").value;
+      let date = document.getElementById("date").value;
+      if (!name || !date) { alert("اكتب الاسم والتاريخ"); return; }
+
+      if (!bookings[date]) bookings[date] = [];
+      if (bookings[date].length >= 2) { alert("هذا اليوم ممتلئ ❌"); return; }
+
+      bookings[date].push(name);
+      saveData();
+      render();
+    }
+
+    function deleteBooking(date, index) {
+      bookings[date].splice(index, 1);
+      if (bookings[date].length === 0) delete bookings[date];
+      saveData();
+      render();
+    }
+
+    function render() {
+      let container = document.getElementById("calendar");
+      container.innerHTML = "";
+      for (let date in bookings) {
+        let div = document.createElement("div");
+        div.className = "day";
+        div.style.background = randomColor();
+
+        let html = "<h3>" + date + "</h3>";
+        bookings[date].forEach((b, index) => {
+          html += `
+            <div class="booking-item">
+              <span>${b}</span>
+              <span class="delete-btn" onclick="deleteBooking('${date}', ${index})">❌</span>
+            </div>
+          `;
+        });
+
+        if (bookings[date].length >= 2) div.classList.add("full");
+        div.innerHTML = html;
+        container.appendChild(div);
+      }
+    }
+
+    loadData();
+  </script>
+
+</body>
+</html>
